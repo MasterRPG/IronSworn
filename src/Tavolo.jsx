@@ -394,6 +394,7 @@ function Log({ rolls, uid, me, act }) {
         <input value={story} placeholder="Scrivi una riga di racconto…" aria-label="Riga di racconto" onChange={(e) => setStory(e.target.value)} />
         <button className="ghost" disabled={!me}>Aggiungi</button>
       </form>
+      {current.length === 0 && <p className="muted">Ancora nessuna riga.</p>}
       <ol className="log">{current.slice(0, 40).map((r) => <LogEntry key={r.id} row={r} mine={r.user_id === uid} onChallenge={() => act.challenge(r)} />)}</ol>
     </section>
   );

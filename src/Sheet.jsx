@@ -205,6 +205,7 @@ export default function Sheet({ c, readOnly, onChange, vow, onArchive, onUpload 
               {ask === `a${i}` && <Confirm text={`Eliminare "${a.testo}"?`} onNo={() => setAsk(null)} onYes={() => { set({ asset: c.asset.filter((_, j) => j !== i) }); setAsk(null); }} />}
             </div>
           ))}
+          {c.asset.length === 0 && !assetForm && <p className="muted">Nessun asset.</p>}
           {assetForm && (
             <div className="form">
               <b>{assetForm.i == null ? 'Nuovo asset' : 'Modifica asset'}</b>
@@ -225,6 +226,7 @@ export default function Sheet({ c, readOnly, onChange, vow, onArchive, onUpload 
               {ask === `l${i}` && <Confirm text={`Eliminare il legame${l.con ? ` con ${l.con}` : ''}?`} onNo={() => setAsk(null)} onYes={() => { set({ legami: legami.filter((_, j) => j !== i) }); setAsk(null); }} />}
             </div>
           ))}
+          {legami.length === 0 && !bondForm && <p className="muted">Nessun legame.</p>}
           {bondForm && (
             <div className="form">
               <b>{bondForm.i == null ? 'Nuovo legame' : 'Modifica legame'}</b>
