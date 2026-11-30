@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ThreatMeter } from './Tavolo.jsx';
 import { addThreat, setThreat } from './rules/progress.js';
+import Lightbox from './Lightbox.jsx';
 
 // Pagine condivise, divise per tipo: groups = [[tipo, etichetta, testo del pulsante "nuovo"], …].
 export default function Pages({ pages, groups, onSave, onCreate, onDelete, onUpload }) {
@@ -19,7 +20,7 @@ export default function Pages({ pages, groups, onSave, onCreate, onDelete, onUpl
     <section>
       {groups.map(([tipo, title, add]) => (
         <div key={tipo} className="stack">
-          <p className="label">{title}</p>
+          {groups.length > 1 && <p className="label">{title}</p>}
           <div className="row">
             {mine.filter((p) => p.tipo === tipo).map((p) => <button key={p.id} className="chip" aria-pressed={p.id === page?.id && !form} onClick={() => { setSel(p.id); setForm(null); setDel(false); }}>{p.titolo}</button>)}
             <button className="ghost small" onClick={() => { setForm({ tipo, titolo: '', testo: '' }); setDel(false); }}>{add}</button>
@@ -68,7 +69,7 @@ function Media({ page, onSave, onUpload }) {
   return (
     <div className="stack group">
       {imgs.length > 0 && <div className="gallery">{imgs.map((u) => (
-        <figure key={u}><a href={u} target="_blank" rel="noreferrer"><img src={u} alt="" /></a>
+        <figure key={u}><Lightbox src={u} alt={page.titolo} />
           {del === u
             ? <div className="row small-text"><span>Togliere?</span><button className="link" onClick={() => setDel(null)}>No</button><button className="link danger" onClick={() => { onSave(page.id, { immagini: imgs.filter((x) => x !== u) }); setDel(null); }}>Togli</button></div>
             : <button className="link danger small-text" onClick={() => setDel(u)}>Togli</button>}
@@ -126,8 +127,10 @@ export function Threats({ tracks, onTrack, onNewVow }) {
   const target = form && vows.find((v) => v.id === form.voto);
   return (
     <section>
-      <div className="row"><h2 className="section-title grow">Minacce</h2>
-        <button className="ghost small" onClick={() => setForm({ nome: '', voto: null })}>+ Nuova minaccia</button></div>
+      <div className="stack">
+        <p className="label">Minacce</p>
+        <div className="row"><button className="ghost small" onClick={() => setForm({ nome: '', voto: null })}>+ Nuova minaccia</button></div>
+      </div>
       {form && (
         <div className="form">
           <b>Nuova minaccia</b>

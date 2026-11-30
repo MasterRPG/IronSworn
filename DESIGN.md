@@ -31,6 +31,7 @@ Scala a passi di 4: `--sp-1` 4 · `--sp-2` 8 · `--sp-3` 12 · `--sp-4` 16 · `-
 - Lo spazio verticale lo decide **il contenitore** con `gap`, non i margini dei figli (i paragrafi hanno margine 0).
 - **8 px** tra cose che stanno insieme: testo e controlli sotto, titolo e descrizione, elementi di una lista, chip, pulsanti affiancati.
 - **16 px** tra gruppi diversi dentro un riquadro: un'etichetta di gruppo ha sempre 16 px sopra e 8 px sotto (vicinanza: l'etichetta "appartiene" a ciò che segue).
+- Testi da leggere (pagine, Diario) larghi al massimo `--text-max` (75 caratteri).
 - **16 px** di padding nei riquadri e di distanza tra riquadri e colonne; **12 px** di padding negli elementi.
 - **4 px** solo dentro un controllo composto (etichetta e campo, segmenti di un orologio).
 
@@ -77,8 +78,9 @@ La forma dice cosa fa: **rettangolo = azione**, **pillola = scelta**, **testo so
 ## 7. Tracciati
 
 - **Orologio** (Salute, Spirito, Minaccia): 6 segmenti rettangolari da 18 × 10 px, ovunque uguali. Si legge "etichetta · segmenti · n/6". Dove si modifica a clic, i segmenti sono pulsanti con lo stesso aspetto.
-- **Tracciato di progresso** (voti, viaggi, scontri): 10 caselle da 22 px con 4 segmenti, blu.
+- **Tracciato di progresso** (voti, viaggi, scontri): 10 caselle da 22 px con 4 segmenti, del colore del tipo (blu per i voti di gruppo, vedi sezione 6).
 - **Esperienza**: 20 quadratini da 14 px, blu.
+- Segmenti vuoti e bordi delle caselle in `--seg-empty`, che si distingue dallo sfondo (almeno 3:1).
 - Sotto un tracciato, una riga meta (12 px) con il conteggio.
 
 ## 8. Tabelle e testi di regole

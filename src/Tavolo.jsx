@@ -5,7 +5,7 @@ import { ACTION_MOVES, STATS } from './rules/moves.js';
 import { LIMITS, clamp, effectiveStats } from './rules/character.js';
 import { OUTCOMES, d } from './rules/dice.js';
 import { MOVE_TEXTS, MOVE_TRIGGERS, FINISH_TEXTS, TABLES, TABLE_INFO } from './rules/texts.js';
-import { KINDS, RANK_STEP, THREAT_SIZE, completeClocks, markProgress, retry, setThreat } from './rules/progress.js';
+import { KINDS, RANK_STEP, THREAT_SIZE, clocksText, markProgress, retry, setThreat } from './rules/progress.js';
 import { trackText } from './rules/diario.js';
 
 // Un tiro appena arrivato mostra i dadi che rotolano per un attimo, per tutti al tavolo.
@@ -29,7 +29,7 @@ export function ThreatMeter({ m, onSet }) {
 
 // 10 orologi da 4 segmenti.
 export const Boxes = ({ segmenti }) => (
-  <span className="progress" role="img" aria-label={`${segmenti} segmenti, ${completeClocks(segmenti)} orologi completi su 10`}>
+  <span className="progress" role="img" aria-label={`${segmenti} segmenti, ${clocksText(segmenti)} su 10`}>
     {Array.from({ length: 10 }, (_, b) => (
       <span key={b} className="box">{[0, 1, 3, 2].map((q) => <span key={q} className={b * 4 + q < segmenti ? 'f' : ''} />)}</span>
     ))}
@@ -141,9 +141,9 @@ function SceneBar({ scene, sceneVow, tracks, onSave, onNew }) {
   return (
     <div className="scene-bar">
       <span className="label">Scena</span>
-      <span className="grow">{scene.scena || <span className="muted">nessuna scena</span>}{sceneVow && <> · collegata al voto <b>{sceneVow.nome}</b></>}</span>
-      {scene.scena && <button className="link" onClick={() => open({ scena: scene.scena, voto: scene.scena_voto ?? null })}>Modifica</button>}
-      <button className="ghost small" onClick={() => open({ nuova: true, scena: '', voto: null })}>+ Nuova scena</button>
+      <p>{scene.scena || <span className="muted">nessuna scena</span>}{sceneVow && <> · collegata al voto <b>{sceneVow.nome}</b></>}</p>
+      <div className="row"><button className="ghost small" onClick={() => open({ nuova: true, scena: '', voto: null })}>+ Nuova scena</button>
+        {scene.scena && <button className="link push" onClick={() => open({ scena: scene.scena, voto: scene.scena_voto ?? null })}>Modifica</button>}</div>
     </div>
   );
 }
@@ -291,7 +291,7 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
     <div className="result">
       <div className="result-head">
         <span className="grow">{row.player_name} · {row.move}{r.statName ? ` · ${r.statName}` : ''}{r.sfidante ? ` · sfida tirata da ${r.sfidante}` : ''}</span>
-        {r.match && <span className="badge">DOPPIO</span>}
+        {r.match && <span className="badge">Doppio</span>}
         <button className="link" onClick={onClose}>Chiudi</button>
       </div>
       <div className="dice-row">
@@ -309,7 +309,7 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
       {mine && r.burn && !burnRow && r.outcome !== 'strong' && (
         <div className="offer">
           <span>Usa lo slancio ({signed(r.momentum)}) al posto del tiro appena fatto: si confronta con i dadi sfida, poi lo slancio torna a +2.</span>
-          <button className="small" onClick={() => act.burn(row)}>Usa lo slancio</button>
+          <button className="ghost small" onClick={() => act.burn(row)}>Usa lo slancio</button>
         </div>
       )}
       {burnRow && <p className="small-text">Slancio {signed(r.momentum)} contro i dadi sfida: {burnRow.result.outcome === r.outcome ? `il risultato resta ${OUTCOMES[r.outcome]}` : `da ${OUTCOMES[r.outcome]} diventa ${OUTCOMES[burnRow.result.outcome]}`}. Slancio tornato a +2.</p>}
@@ -329,13 +329,13 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
           <span>Fallimento in una scena del voto. <b>Avanzo una minaccia?</b></span>
           <button className="ghost small" onClick={() => setAsked(true)}>No</button>
           {sceneVow.minacce.filter((m) => m.segmenti < THREAT_SIZE).map((m) => (
-            <button key={m.id} className="small" onClick={() => { act.saveTrack(sceneVow.id, { minacce: setThreat(sceneVow.minacce, m.id, m.segmenti + 1) }); setAsked(true); }}>{m.nome} ({m.segmenti}/6)</button>
+            <button key={m.id} className="ghost small" onClick={() => { act.saveTrack(sceneVow.id, { minacce: setThreat(sceneVow.minacce, m.id, m.segmenti + 1) }); setAsked(true); }}>{m.nome} ({m.segmenti}/6)</button>
           ))}
         </div>
       )}
       {vowMiss && (
         <div className="row">
-          <button className="small" onClick={() => { act.saveTrack(track.id, retry(track)); act.note(`${me.data.nome}: Riprovare il voto "${track.nome}"`); setVowDone(true); }}>Riprovare</button>
+          <button className="ghost small" onClick={() => { act.saveTrack(track.id, retry(track)); act.note(`${me.data.nome}: Riprovare il voto "${track.nome}"`); setVowDone(true); }}>Riprovare</button>
           <button className="ghost small" onClick={() => {
             act.saveTrack(track.id, { chiuso: true });
             act.saveChar(me.id, { ...c, spirito: clamp(c.spirito - giveUp, LIMITS.clock) }, true);
@@ -347,7 +347,7 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
         <div className="offer">
           <span>È una tappa del voto "{sceneVow.nome}"? <b>Segno progresso</b> ({sceneVow.grado}: +{RANK_STEP[sceneVow.grado]} segmenti)</span>
           <button className="ghost small" onClick={() => setAsked(true)}>No</button>
-          <button className="small" onClick={() => { act.saveTrack(sceneVow.id, { segmenti: markProgress(sceneVow.segmenti, sceneVow.grado) }); setAsked(true); }}>Sì, segna</button>
+          <button className="ghost small" onClick={() => { act.saveTrack(sceneVow.id, { segmenti: markProgress(sceneVow.segmenti, sceneVow.grado) }); setAsked(true); }}>Sì, segna</button>
         </div>
       )}
     </div>
@@ -392,7 +392,7 @@ function Log({ rolls, uid, me, act }) {
         <button className="ghost small" onClick={() => setAsk(false)}>No</button><button className="small" onClick={() => { act.clearLog(); setAsk(false); }}>Cancella tutto</button></div>}
       <form className="story" onSubmit={tell}>
         <input value={story} placeholder="Scrivi una riga di racconto…" aria-label="Riga di racconto" onChange={(e) => setStory(e.target.value)} />
-        <button disabled={!me}>Aggiungi</button>
+        <button className="ghost" disabled={!me}>Aggiungi</button>
       </form>
       <ol className="log">{current.slice(0, 40).map((r) => <LogEntry key={r.id} row={r} mine={r.user_id === uid} onChallenge={() => act.challenge(r)} />)}</ol>
     </section>
@@ -421,7 +421,7 @@ export function LogEntry({ row, mine, onChallenge }) {
   if (r.kind === 'oracle') return li(<>Oracolo{r.question && <>: «{r.question}»</>} ({r.oddsLabel}) → {r.value}: <b>{r.yes ? 'Sì' : 'No'}</b>{match}</>);
   if (r.pending) {
     return li(<>{row.move}: {r.kind === 'action' ? `punteggio azione ${pendingScore(r)}` : `${r.clocks} orologi`}, in attesa della sfida.
-      {!mine && <button className="small" onClick={onChallenge}>Tira la sfida</button>}</>, 'pending');
+      {!mine && <button className="ghost small" onClick={onChallenge}>Tira la sfida</button>}</>, 'pending');
   }
   return li(<>{row.move}{r.statName ? ` (${r.statName})` : ''}: {r.score} contro {r.c1} e {r.c2} → <b className="out">{OUTCOMES[r.outcome]}</b>{match}
     {r.sfidante && <span className="muted"> · sfida di {r.sfidante}</span>}</>, r.outcome);

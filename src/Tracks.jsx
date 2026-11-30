@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KINDS, RANKS, RANK_STEP, MAX_SEGMENTS, markProgress, completeClocks, addThreat, setThreat } from './rules/progress.js';
+import { KINDS, RANKS, RANK_STEP, MAX_SEGMENTS, markProgress, clocksText, addThreat, setThreat } from './rules/progress.js';
 import { Boxes, ThreatMeter } from './Tavolo.jsx';
 
 // Le scelte del modulo: un voto è di gruppo o personale; gli altri tracciati sono di tutti.
@@ -41,14 +41,14 @@ function Track({ t, chars, scene, onSave, onDelete, onFinish, onEdit }) {
     <article className={`card track-card kind-${kindOf(t)}${t.chiuso ? ' closed' : ''}`}>
       <div className="row">
         <span className="tag kind-tag">{t.tipo === 'voto' ? (owner ? 'Voto personale' : 'Voto di gruppo') : KINDS[t.tipo]}</span>
-        <span className="muted small-text">{t.grado} · {RANK_STEP[t.grado]} segmenti</span>
+        <span className="muted small-text">{t.grado}</span>
         {owner && <span className="muted small-text push">{owner.data.nome}</span>}
       </div>
       <p className="vow-title">{t.nome}</p>
       {t.tipo === 'voto' && t.ferro && <p className="muted small-text">Giurato su: {t.ferro}</p>}
       <div className="row"><Boxes segmenti={t.segmenti} />
         <button className="ghost small" aria-label="Togli un segmento" title="Togli un segmento" disabled={!t.segmenti} onClick={() => set({ segmenti: t.segmenti - 1 })}>−</button></div>
-      <p className="muted small-text">{completeClocks(t.segmenti)} orologi completi su 10</p>
+      <p className="muted small-text">{clocksText(t.segmenti)} su 10</p>
       {t.tipo === 'voto' && t.minacce.map((m) => (
         <div key={m.id} className="threat-box">
           <div className="row"><p className="grow">{m.nome}</p>
@@ -121,8 +121,8 @@ export default function Tracks({ tracks, chars, me, scene, onSave, onCreate, onD
       </div>
       {form && <TrackForm form={form} setForm={setForm} chars={live} me={me} onSave={save} />}
       <div className="track-grid">{open.map((t) => <Track key={t.id} t={t} {...props} onEdit={() => edit(t)} />)}</div>
-      {open.length === 0 && <p className="muted">Nessun tracciato aperto.</p>}
-      {closed.length > 0 && <details><summary className="label">Archiviati ({closed.length})</summary>
+      {open.length === 0 && <section><p className="muted">Nessun tracciato aperto.</p></section>}
+      {closed.length > 0 && <details><summary>Archiviati ({closed.length})</summary>
         <div className="track-grid">{closed.map((t) => <Track key={t.id} t={t} {...props} onEdit={() => edit(t)} />)}</div></details>}
     </div>
   );
