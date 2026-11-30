@@ -83,6 +83,7 @@ export default function Tavolo({ chars, uid, me, scorte, scene, tracks, rolls, a
   );
 }
 
+const STAT_KEYS = [['fisico', 'Fisico'], ['animo', 'Animo'], ['ingegno', 'Ingegno']];
 function Party({ chars, uid, scorte, onScorte }) {
   return (
     <section aria-label="Compagnia">
@@ -93,10 +94,11 @@ function Party({ chars, uid, scorte, onScorte }) {
           const marks = (l) => l.filter((s) => s.trim()).length;
           return (
             <div key={id} className={`pc${owner === uid ? ' mine' : ''}${c.immagine ? ' with-img' : ''}`}>
-              {c.immagine && <Lightbox className="pc-img" src={c.immagine} full={c.immagine_intera} alt={`Ritratto di ${c.nome}`} />}
+              {c.immagine && <div className="pc-side"><Lightbox className="pc-img" src={c.immagine} full={c.immagine_intera} alt={`Ritratto di ${c.nome}`} />
+                <div className="pc-side-stats">{STAT_KEYS.map(([k, n]) => <span key={k}>{n}<b>{eff[k]}</b></span>)}</div></div>}
               <div className="pc-body">
               <div className="pc-head"><b className="grow">{c.nome}</b><span className="muted small-text">{c.giocatore}</span></div>
-              <div className="pc-stats"><span>Fisico <b>{eff.fisico}</b></span><span>Animo <b>{eff.animo}</b></span><span>Ingegno <b>{eff.ingegno}</b></span></div>
+              {!c.immagine && <div className="pc-stats">{STAT_KEYS.map(([k, n]) => <span key={k}>{n} <b>{eff[k]}</b></span>)}</div>}
               <div className="meter"><span>Salute</span><Segs n={c.salute} /><span>{c.salute}/6</span></div>
               <div className="meter"><span>Spirito</span><Segs n={c.spirito} /><span>{c.spirito}/6</span></div>
               <div className="pc-stats"><span>Slancio <b>{signed(c.slancio)}</b></span><span>Cicatrici {marks(c.cicatrici)}/3 · Orrori {marks(c.orrori)}/3</span></div>
