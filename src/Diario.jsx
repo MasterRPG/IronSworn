@@ -43,7 +43,7 @@ export default function Diario({ sessions, onDelete }) {
             {x.voto && <p className="muted small-text">Per il voto {x.voto}</p>}
             <Recap rows={x.rows} />
             {x.rows.length > 0
-              ? <details><summary className="small-text muted">Registro della scena ({x.rows.length})</summary>
+              ? <details><summary>Registro della scena ({x.rows.length})</summary>
                   <ol className="log full">{x.rows.map((r) => <LogEntry key={r.id} row={r} mine />)}</ol></details>
               : <p className="muted small-text">Niente nel registro in questa scena.</p>}
           </div>

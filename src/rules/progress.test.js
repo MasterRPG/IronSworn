@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markProgress, completeClocks, retry } from './progress.js';
+import { markProgress, completeClocks, clocksText, retry } from './progress.js';
 
 test('progresso per grado: 8, 4, 2 segmenti, massimo 10 orologi', () => {
   assert.equal(markProgress(0, 'Pericoloso'), 8);
@@ -11,6 +11,8 @@ test('progresso per grado: 8, 4, 2 segmenti, massimo 10 orologi', () => {
 test('contano solo gli orologi completi', () => {
   assert.equal(completeClocks(7), 1);
   assert.equal(completeClocks(24), 6);
+  assert.equal(clocksText(5), '1 orologio completo');
+  assert.equal(clocksText(8), '2 orologi completi');
 });
 
 test('Riprovare tiene il primo orologio e alza il grado, non oltre Leggendario', () => {

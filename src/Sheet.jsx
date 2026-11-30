@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ASSET_TYPES, LIMITS, clamp, effectiveStats } from './rules/character.js';
-import { completeClocks } from './rules/progress.js';
+import { clocksText } from './rules/progress.js';
 import Lightbox from './Lightbox.jsx';
 import { Boxes, Segs } from './Tavolo.jsx';
 
@@ -161,7 +161,7 @@ export default function Sheet({ c, readOnly, onChange, vow, onArchive, onUpload 
             <div key={k} className="block">
               <p className="label">{label} <span className="hint">({hint})</span></p>
               {filled.map((s, i) => <div key={i} className="mark"><span className="n">{i + 1}</span><span>{s}</span><span className="muted small-text">{i === 1 ? `−1 ${k === 'cicatrici' ? 'Fisico' : 'Animo'}` : ''}</span></div>)}
-              {filled.length === 0 && <p className="muted small-text">Nessuna.</p>}
+              {filled.length === 0 && <p className="muted">Nessuna.</p>}
               {ed && filled.length < 3 && <AddLine placeholder={ph} label={`Nuov${k === 'cicatrici' ? 'a cicatrice' : 'o orrore'}`}
                 onAdd={(t) => confirm(`Segnare "${t}"? ${label} non si tolgono mai.`) && set({ [k]: [...filled, t, '', ''].slice(0, 3) })} />}
               {filled.length === 3 && <p className="muted small-text">Tutte e tre le caselle sono segnate.</p>}
@@ -176,7 +176,7 @@ export default function Sheet({ c, readOnly, onChange, vow, onArchive, onUpload 
             <button className="ghost small" onClick={() => set({ esperienza: Math.max(0, c.esperienza - 1) })} disabled={c.esperienza <= 0}>− Cancella esperienza</button></div>}
         </div>
         <details className="block">
-          <summary className="label">Chi è</summary>
+          <summary>Chi è</summary>
           <fieldset className="plain" disabled={!ed}>
             <label className="col">Giocatore <Text value={c.giocatore} onSave={(giocatore) => set({ giocatore })} /></label>
             <label className="col">Mestiere <Text value={c.mestiere} onSave={(mestiere) => set({ mestiere })} /></label>
@@ -241,7 +241,7 @@ export default function Sheet({ c, readOnly, onChange, vow, onArchive, onUpload 
             <p className="vow-title">{vow.nome}</p>
             <p className="muted small-text">{vow.grado}{vow.ferro ? ` · giurato su ${vow.ferro}` : ''}</p>
             <Boxes segmenti={vow.segmenti} />
-            <p className="muted small-text">{completeClocks(vow.segmenti)} orologi completi su 10 · il progresso si segna da "Voti"</p>
+            <p className="muted small-text">{clocksText(vow.segmenti)} su 10 · il progresso si segna da "Voti"</p>
           </> : <p className="muted">Nessuno: si giura da "Voti".</p>}
         </div>
         {ed && onArchive && !c.archiviato && (

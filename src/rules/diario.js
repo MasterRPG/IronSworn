@@ -1,5 +1,5 @@
 // Diario delle sessioni: eventi dei tracciati nel registro, divisione per scena e riepilogo.
-import { KINDS, completeClocks } from './progress.js';
+import { KINDS, clocksText } from './progress.js';
 
 // Le modifiche di un tracciato che finiscono nel registro (non i nomi né le posizioni dello scontro).
 export function trackEvents(t, patch) {
@@ -24,7 +24,7 @@ export function trackEvents(t, patch) {
 const of = (r) => `${KINDS[r.tipo] ?? 'Tracciato'} «${r.nome}»`;
 export function trackText(r) {
   switch (r.cosa) {
-    case 'progresso': return `${of(r)}: progresso da ${r.da} a ${r.a} segmenti (${completeClocks(r.a) === 1 ? '1 orologio completo' : `${completeClocks(r.a)} orologi completi`})`;
+    case 'progresso': return `${of(r)}: progresso da ${r.da} a ${r.a} segmenti (${clocksText(r.a)})`;
     case 'minaccia': return `Minaccia «${r.minaccia}» del voto «${r.nome}»: da ${r.da}/6 a ${r.a}/6`;
     case 'nuova minaccia': return `Nuova minaccia sul voto «${r.nome}»: ${r.minaccia}`;
     case 'minaccia tolta': return `Tolta la minaccia «${r.minaccia}» dal voto «${r.nome}»`;

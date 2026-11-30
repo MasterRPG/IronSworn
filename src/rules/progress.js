@@ -11,6 +11,7 @@ export const markProgress = (segments, grado) => Math.min(MAX_SEGMENTS, segments
 
 // Portare a termine conta solo gli orologi completi.
 export const completeClocks = (segments) => Math.floor(segments / 4);
+export const clocksText = (segments) => { const n = completeClocks(segments); return n === 1 ? '1 orologio completo' : `${n} orologi completi`; };
 
 // Riprovare dopo un fallimento: tieni solo il primo orologio e alza il grado di uno.
 export const retry = ({ segmenti, grado }) => ({
