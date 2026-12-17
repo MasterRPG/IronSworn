@@ -326,6 +326,10 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
     for (const v of restVows) act.saveTrack(v.id, { minacce: v.minacce.map((m) => ({ ...m, segmenti: Math.min(THREAT_SIZE, m.segmenti + 1) })) });
     setRested(true);
   };
+  // Intraprendere un viaggio riuscito: segna progresso sul viaggio o luogo aperto, a un clic.
+  const [walked, setWalked] = useState(false);
+  const trips = mine && row.move === 'Intraprendere un viaggio' && outcome !== 'miss' && !walked
+    ? tracks.filter((t) => (t.tipo === 'viaggio' || t.tipo === 'luogo') && !t.chiuso) : [];
   // Fallimento nel Portare a termine un voto: Riprovare o Rinunciare (perdita di Spirito, 2 se il voto è Formidabile o Leggendario).
   const [vowDone, setVowDone] = useState(false);
   const vowMiss = mine && me && track?.tipo === 'voto' && !track.chiuso && outcome === 'miss' && !vowDone;
@@ -386,6 +390,13 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
             act.saveChar(me.id, { ...c, spirito: clamp(c.spirito - giveUp, LIMITS.clock) }, true);
             act.note(`${me.data.nome}: Rinunciare al voto "${track.nome}", Subire una perdita di Spirito (${giveUp})`); setVowDone(true);
           }}>Rinunciare (−{giveUp} Spirito)</button>
+        </div>
+      )}
+      {trips.length > 0 && (
+        <div className="offer">
+          <span><b>Segno progresso</b> sul viaggio?</span>
+          <button className="ghost small" onClick={() => setWalked(true)}>No</button>
+          {trips.map((t) => <button key={t.id} className="ghost small" onClick={() => { act.saveTrack(t.id, { segmenti: markProgress(t.segmenti, t.grado) }); setWalked(true); }}>{t.nome} (+{RANK_STEP[t.grado]})</button>)}
         </div>
       )}
       {restVows.length > 0 && (
