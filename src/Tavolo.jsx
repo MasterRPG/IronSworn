@@ -184,7 +184,7 @@ function RollPanel({ me, uid, scorte, scene, sceneVow, tracks, rolls, act, curre
       ))}
         <span className="with-info"><button className="chip" aria-pressed={price} onClick={() => pickMove(PRICE)}>{PRICE}</button>
           <Info title={PRICE}><MoveInfo move={{ name: PRICE }} /></Info></span></div>
-      {price ? <PriceChoices me={me} act={act} /> : <>
+      {price ? <PriceChoices me={me} act={act} tracks={tracks} /> : <>
       <div className="cols">
         <div>
           <p className="label">Statistica</p>
@@ -245,10 +245,18 @@ function RefTable({ cols, rows }) {
 }
 
 // Pagare il prezzo: le quattro scelte del Google Doc; oracolo e tabella si tirano da qui e finiscono nel registro.
-function PriceChoices({ me, act }) {
+// In uno scontro aperto il prezzo è una mossa dura del nemico (Google Doc, Combattimento): in più c'è la sua tabella.
+const ENEMY = 'Mosse del nemico';
+function PriceChoices({ me, act, tracks }) {
   const [last, setLast] = useState(null);
+  const fight = tracks.some((t) => t.tipo === 'scontro' && !t.chiuso);
+  const choices = fight ? [['In uno scontro, ogni volta che una mossa dice di Pagare il prezzo, il prezzo è una mossa dura del nemico', 'nemico'], ...PRICE_CHOICES] : PRICE_CHOICES;
   const run = (fx) => {
-    if (fx === 'prezzo') {
+    if (fx === 'nemico') {
+      const t = TABLES[ENEMY](d);
+      act.save(ENEMY, { kind: 'table', name: ENEMY, ...t });
+      setLast(`${t.dice}: ${t.text}`);
+    } else if (fx === 'prezzo') {
       const t = TABLES[PRICE](d);
       act.save(PRICE, { kind: 'table', name: PRICE, ...t });
       setLast(`${t.dice}: ${t.text}`);
@@ -260,9 +268,9 @@ function PriceChoices({ me, act }) {
   };
   return <>
     <p className="label">{PAY.pick}</p>
-    <ul className="choices">{PRICE_CHOICES.map(([label, fx]) => (
+    <ul className="choices">{choices.map(([label, fx]) => (
       <li key={label}><span className="grow"><Rich text={label} /></span>
-        {fx && <button className="ghost small" disabled={!me} onClick={() => run(fx)}>{fx === 'prezzo' ? 'Tira' : 'Chiedi'}</button>}</li>
+        {fx && <button className="ghost small" disabled={!me} onClick={() => run(fx)}>{fx === 'oracolo' ? 'Chiedi' : 'Tira'}</button>}</li>
     ))}</ul>
     {last && <p className="price-result">{last}</p>}
   </>;
@@ -310,6 +318,14 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
   const [asked, setAsked] = useState(false);
   const offer = mine && sceneVow && r.kind === 'action' && !asked && (
     outcome === 'miss' && sceneVow.minacce.some((m) => m.segmenti < THREAT_SIZE) ? 'threat' : outcome === 'strong' ? 'milestone' : null);
+  // Riposare con un voto aperto: le sue minacce avanzano di un segmento (Google Doc, La minaccia). Su conferma.
+  const [rested, setRested] = useState(false);
+  const restVows = mine && row.move.startsWith('Riposare') && !rested
+    ? tracks.filter((t) => t.tipo === 'voto' && !t.chiuso && t.minacce.some((m) => m.segmenti < THREAT_SIZE)) : [];
+  const advanceAll = () => {
+    for (const v of restVows) act.saveTrack(v.id, { minacce: v.minacce.map((m) => ({ ...m, segmenti: Math.min(THREAT_SIZE, m.segmenti + 1) })) });
+    setRested(true);
+  };
   // Fallimento nel Portare a termine un voto: Riprovare o Rinunciare (perdita di Spirito, 2 se il voto è Formidabile o Leggendario).
   const [vowDone, setVowDone] = useState(false);
   const vowMiss = mine && me && track?.tipo === 'voto' && !track.chiuso && outcome === 'miss' && !vowDone;
@@ -341,7 +357,7 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
         </div>
       )}
       {burnRow && <p className="small-text">Slancio {signed(r.momentum)} contro i dadi sfida: {burnRow.result.outcome === r.outcome ? `il risultato resta ${OUTCOMES[r.outcome]}` : `da ${OUTCOMES[r.outcome]} diventa ${OUTCOMES[burnRow.result.outcome]}`}. Slancio tornato a +2.</p>}
-      {entry?.options === PRICE_CHOICES && <PriceChoices me={me} act={act} />}
+      {entry?.options === PRICE_CHOICES && <PriceChoices me={me} act={act} tracks={tracks} />}
       {entry?.options && entry.options !== PRICE_CHOICES && <>
         <p className="label">{entry.pick === 'tutte' ? 'Ottieni' : entry.pick}</p>
         {hasLoss && <div className="row small-text"><span className="muted">Una perdita vale</span>
@@ -370,6 +386,13 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
             act.saveChar(me.id, { ...c, spirito: clamp(c.spirito - giveUp, LIMITS.clock) }, true);
             act.note(`${me.data.nome}: Rinunciare al voto "${track.nome}", Subire una perdita di Spirito (${giveUp})`); setVowDone(true);
           }}>Rinunciare (−{giveUp} Spirito)</button>
+        </div>
+      )}
+      {restVows.length > 0 && (
+        <div className="offer">
+          <span>Riposate con un voto aperto: <b>le minacce avanzano di un segmento?</b> ({restVows.flatMap((v) => v.minacce.filter((m) => m.segmenti < THREAT_SIZE).map((m) => m.nome)).join(', ')})</span>
+          <button className="ghost small" onClick={() => setRested(true)}>No</button>
+          <button className="ghost small" onClick={advanceAll}>Sì, avanza</button>
         </div>
       )}
       {offer === 'milestone' && (
