@@ -68,12 +68,16 @@ function Login() {
 function useLive(table, query, setError) {
   const [rows, setRows] = useState([]);
   useEffect(() => {
-    query(supabase.from(table).select('*')).then(({ data, error }) => (error ? setError(error.message) : setRows(data)));
+    const load = () => query(supabase.from(table).select('*')).then(({ data, error }) => (error ? setError(error.message) : setRows(data)));
+    // Si ricarica a ogni (ri)collegamento e quando la finestra torna visibile: le modifiche arrivate a connessione caduta non si perdono.
     const channel = supabase.channel(table)
       .on('postgres_changes', { event: '*', schema: 'public', table }, ({ eventType, new: row, old }) =>
         setRows((rs) => (eventType === 'DELETE' ? rs.filter((r) => r.id !== old.id) : upsert(rs, { ...row, fresh: true }))))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+      .subscribe((status) => { if (status === 'SUBSCRIBED') load(); });
+    load();
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { supabase.removeChannel(channel); document.removeEventListener('visibilitychange', onVisible); };
   }, [table]);
   return [rows, setRows];
 }
@@ -92,6 +96,8 @@ function Table({ session }) {
   const [tab, setTab] = useState('tavolo');
   // Il risultato chiuso da chi guarda: sta qui perché il Tavolo si smonta cambiando scheda.
   const [closedRoll, setClosedRoll] = useState(null);
+  // La mossa scelta, per lo stesso motivo: non deve tornare a quella iniziale cambiando scheda.
+  const [pick, setPick] = useState({ move: 'Sfidare il pericolo', stat: 'fisico', bonus: [] });
   const scene = party[0] ?? { id: 1, scorte: 5, scena: '', scena_voto: null };
   const uid = session.user.id;
   // Personaggio archiviato (morte o ritiro): resta in fondo alle schede, fuori dal gioco.
@@ -247,8 +253,13 @@ function Table({ session }) {
     if (error) return setError(error.message);
     setRolls([]);
   };
+  const deleteRoll = async (id) => {
+    const { error } = await supabase.from('rolls').delete().eq('id', id);
+    if (error) return setError(error.message);
+    setRolls((rs) => rs.filter((r) => r.id !== id));
+  };
   const admin = session.user.email === ADMIN_EMAIL;
-  const act = { closedRoll, setClosedRoll, save, note, ask, challenge, burn, saveChar, saveParty, newScene, saveTrack, scorte, ODDS, since, sessionNumber: sessions.length + 1,
+  const act = { closedRoll, setClosedRoll, pick, setPick, deleteRoll, admin, save, note, ask, challenge, burn, saveChar, saveParty, newScene, saveTrack, scorte, ODDS, since, sessionNumber: sessions.length + 1,
     clearLog: admin ? clearLog : null, closeSession: admin ? closeSession : null };
   const online = usePresence(session, me);
 

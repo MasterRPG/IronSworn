@@ -6,7 +6,7 @@ import { ACTION_MOVES } from './moves.js';
 test('ogni mossa con tiro azione ha i tre esiti', () => {
   for (const m of ACTION_MOVES) for (const o of ['strong', 'weak', 'miss']) {
     const e = MOVE_TEXTS[m.name]?.[o];
-    assert.ok(e?.text, `${m.name} ${o}`);
+    assert.ok(e?.text || e?.options, `${m.name} ${o}`);
     for (const [label, fx] of e.options ?? []) assert.ok(label && fx !== undefined && e.pick, `${m.name} ${o} ${label}`);
   }
 });

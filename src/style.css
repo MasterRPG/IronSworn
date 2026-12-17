@@ -181,7 +181,7 @@ details[open] > summary { margin-bottom: var(--sp-2); }
 .page .choices, .page .item > p, .log.full { max-width: var(--text-max); }
 .page .choices li { align-items: baseline; }
 .choices { margin: 0; padding-left: 0; list-style: none; display: grid; gap: var(--sp-1); }
-.choices li { display: flex; flex-wrap: nowrap; gap: var(--sp-2); align-items: center; min-height: var(--h-small); }
+.choices li { display: flex; flex-wrap: nowrap; gap: var(--sp-2); align-items: baseline; min-height: var(--h-small); }
 .choices li::before { content: '•'; color: var(--accent); }
 .login { max-width: 380px; margin: 12vh auto 0; }
 .login .brand { margin-bottom: var(--sp-2); }
@@ -303,3 +303,14 @@ fieldset.plain { border: 0; padding: 0; min-width: 0; }
 .ref-table.cols-3 th.n { width: var(--col-dice); }
 .ref-table.cols-3 th:nth-child(2) { width: 32%; }
 .ref-table + .ref-table { margin-top: var(--sp-2); }
+
+/* Eliminare una voce del registro: link a destra della riga meta, visibile al passaggio del mouse (sempre sui touch). */
+.log li { padding-right: var(--sp-1); }
+.log .meta { display: flex; gap: var(--sp-2); align-items: baseline; }
+.log-del { margin-left: auto; font-style: normal; }
+.log-del button.link { font-size: var(--fs-xs); }
+.log li .offer { margin-top: var(--sp-2); font-style: normal; }
+.log li .offer > span { min-width: 0; }
+.log li .offer .small { margin-left: 0; }
+@media (hover: hover) { .log-del { visibility: hidden; } .log li:hover .log-del, .log-del:focus-within { visibility: visible; } }
+.price-result { background: var(--bg); border-radius: var(--r-md); padding: var(--sp-3); }
