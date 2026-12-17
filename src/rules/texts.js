@@ -2,11 +2,19 @@
 
 // Ogni esito: testo, quante opzioni si scelgono ("tutte" = si applicano tutte) e le opzioni a elenco.
 // Un'opzione è [testo, effetto]: l'effetto somma ai campi della scheda (salute/spirito = danni) o alle Scorte;
-// null = solo racconto; 'prezzo' = Pagare il prezzo; 'perdita' = Subire una perdita (1, o 2 se il grado è Formidabile o Leggendario).
-const PAY = { pick: 'Scegli uno', options: [['Tira la tabella Pagare il prezzo', 'prezzo'], ['Subire una perdita di Salute', { salute: 'perdita' }], ['Subire una perdita di Spirito', { spirito: 'perdita' }]] };
-const COMBAT = [['Segna progresso', null], ['Colpo terribile: segna progresso una seconda volta', null], ['Gli prendi qualcosa', null], ['Lo sposti', null], ['Lo spaventi: un compagno ha +1', null], ['Proteggi un compagno', null]];
-const WILD = [['−1 Salute', { salute: -1 }], ['−1 Spirito', { spirito: -1 }], ['+1 slancio', { slancio: 1 }], ['+1 al prossimo viaggio', null], ['+1 Scorte', { scorte: 1 }]];
-const TOWN = [['−2 Salute', { salute: -2 }], ['−2 Spirito', { spirito: -2 }], ['+2 Scorte', { scorte: 2 }], ['Sostituire o aggiustare un asset', null], ['+2 slancio', { slancio: 2 }]];
+// null = solo racconto; 'prezzo' = tira la tabella Pagare il prezzo; 'oracolo' = chiedi all'oracolo con Probabile; 'perdita' = Subire una perdita (1, o 2 se il grado è Formidabile o Leggendario).
+// Le quattro scelte della mossa Pagare il prezzo, alla lettera dal Google Doc.
+export const PRICE_CHOICES = [['Fai accadere la conseguenza negativa più ovvia', null], ['Chiedi al giocatore alla tua sinistra', null],
+  ['Immagina due conseguenze, considera una "Probabile" e chiedi all\'oracolo: se esce sì succede quella, altrimenti l\'altra', 'oracolo'],
+  ['Tira il d100 sulla tabella. Se il risultato non si adatta alla situazione, tira di nuovo', 'prezzo']];
+export const PAY = { pick: 'Pagare il prezzo: scegli uno', options: PRICE_CHOICES };
+const COMBAT = [['Segna progresso', null], ['Colpo terribile: segni progresso una seconda volta (solo insieme all\'opzione precedente)', null],
+  ['Gli prendi qualcosa: un\'arma, un ostaggio, un oggetto', null], ['Lo sposti: lo atterri, lo spingi, gli passi oltre', null],
+  ['Lo spaventi: esita, e un compagno ha +1 alla prossima mossa', null], ['Proteggi un compagno: se è in difficoltà, torna in vantaggio', null]];
+const WILD = [['Cancella un segmento di Salute', { salute: -1 }], ['Cancella un segmento di Spirito', { spirito: -1 }], ['+1 slancio', { slancio: 1 }],
+  ['+1 al prossimo Intraprendere un viaggio', null], ['+1 Scorte (cacciate, pescate, raccogliete risorse)', { scorte: 1 }]];
+const TOWN = [['Cancella due segmenti di Salute', { salute: -2 }], ['Cancella due segmenti di Spirito', { spirito: -2 }], ['+2 Scorte (massimo 5)', { scorte: 2 }],
+  ['Sostituire un asset perso o aggiustare un asset rotto', null], ['+2 slancio', { slancio: 2 }]];
 
 export const MOVE_TEXTS = {
   'Giurare sul Ferro': {
@@ -20,7 +28,7 @@ export const MOVE_TEXTS = {
     miss: { text: 'Non ce la fai, o ce la fai con una conseguenza grave.', ...PAY },
   },
   "Preparare l'azione": {
-    strong: { text: 'Ti prepari bene.', pick: 'Scegli uno', options: [['Tu o un compagno avete +1 alla prossima mossa', null], ['+2 slancio', { slancio: 2 }]] },
+    strong: { text: 'Ti prepari bene.', pick: 'Scegli uno', options: [['Tu o un tuo compagno avete +1 alla prossima mossa', null], ['+2 slancio', { slancio: 2 }]] },
     weak: { text: 'Ti prepari, ma meno di quanto speravi.', pick: 'tutte', options: [['+1 slancio', { slancio: 1 }]] },
     miss: { text: 'Il tentativo fallisce o ti espone.', ...PAY },
   },
@@ -35,33 +43,33 @@ export const MOVE_TEXTS = {
     miss: { text: 'Rifiuta, o chiede qualcosa che ti costa caro.', ...PAY },
   },
   'Intraprendere un viaggio': {
-    strong: { text: 'Raggiungete un punto di sosta o una nuova area.', pick: 'Scegli uno', options: [['Usate bene le risorse: segna progresso', null], ['Andate veloci: segna progresso, +1 slancio e Subire una perdita di Scorte', { slancio: 1, scorte: 'perdita' }]] },
-    weak: { text: 'Segnate progresso, ma consumate risorse.', pick: 'tutte', options: [['Subire una perdita di Scorte', { scorte: 'perdita' }]] },
+    strong: { text: "Raggiungete un punto di sosta o una nuova area (racconta com'è).", pick: 'Scegli uno', options: [['Usate bene le risorse: segna progresso', null], ['Andate veloci: segna progresso e +1 slancio, ma devi Subire una perdita di Scorte', { slancio: 1, scorte: 'perdita' }]] },
+    weak: { text: 'Segnate progresso, ma devi Subire una perdita di Scorte.', pick: 'tutte', options: [['Subire una perdita di Scorte', { scorte: 'perdita' }]] },
     miss: { text: 'Il percorso si complica (strada sbagliata, maltempo, un incontro, un crollo).', ...PAY },
   },
   'Stringere un legame': {
-    strong: { text: 'Scrivi il legame come una frase.', pick: 'Scegli uno', options: [['−1 Spirito (cancella un segmento)', { spirito: -1 }], ['+2 slancio', { slancio: 2 }]] },
+    strong: { text: 'Scrivi il legame come una frase.', pick: 'Scegli uno', options: [['Cancella un segmento di Spirito', { spirito: -1 }], ['+2 slancio', { slancio: 2 }]] },
     weak: { text: 'Prima chiedono qualcosa in più. Se lo fai (o giuri un voto per farlo), scrivi il legame.' },
     miss: { text: 'Rifiutano o vieni frainteso.', ...PAY },
   },
   Combattere: {
-    strong: { text: 'Hai la meglio.', pick: 'Scegli due', options: COMBAT },
+    strong: { pick: 'Scegli due', options: COMBAT },
     weak: { text: 'Il nemico fa una mossa leggera.', pick: 'Scegli uno', options: COMBAT },
     miss: { text: 'Il nemico fa una mossa dura, e sei in difficoltà.' },
   },
   'Riposare (luogo selvaggio)': {
-    strong: { text: 'Il riposo vi fa bene. Ogni personaggio sceglie per sé.', pick: 'Scegli due', options: WILD },
-    weak: { text: 'Il riposo aiuta poco. Ogni personaggio sceglie per sé.', pick: 'Scegli uno', options: WILD },
+    strong: { pick: 'Ogni personaggio sceglie due', options: WILD },
+    weak: { pick: 'Ogni personaggio sceglie solo uno', options: WILD },
     miss: { text: 'Il riposo viene interrotto o non porta sollievo.', ...PAY },
   },
   'Riposare (insediamento)': {
-    strong: { text: 'Il soggiorno vi fa bene. Ogni personaggio sceglie per sé.', pick: 'Scegli due', options: TOWN },
-    weak: { text: 'La comunità ha un problema e vi chiede aiuto. Ogni personaggio sceglie per sé.', pick: 'Scegli uno', options: TOWN },
+    strong: { pick: 'Ogni personaggio sceglie due', options: TOWN },
+    weak: { text: 'La comunità ha un problema e vi chiede aiuto.', pick: 'Ogni personaggio sceglie solo uno', options: TOWN },
     miss: { text: 'Succede qualcosa di grave durante il soggiorno.', ...PAY },
   },
   'Compiere un rito': {
     strong: { text: 'La magia funziona come volevi o comunque a tuo favore.' },
-    weak: { text: 'La magia funziona, ma c\'è un costo.', pick: 'Scegli uno', options: [['Effetto più debole o più breve', null], ['Subire una perdita di Spirito', { spirito: 'perdita' }], ['Qualcosa di oscuro si accorge di te', null], ['Un effetto collaterale', null]] },
+    weak: { text: 'La magia funziona, ma c\'è un costo.', pick: 'Scegli uno', options: [["L'effetto è più debole o dura poco", null], ['Subire una perdita di Spirito', { spirito: 'perdita' }], ['Qualcosa di oscuro si accorge di te', null], ["C'è un effetto collaterale, che racconta il giocatore alla tua sinistra", null]] },
     miss: { text: 'La magia ti sfugge di mano, e il prezzo è strano o soprannaturale.', ...PAY },
   },
 };
@@ -70,18 +78,18 @@ export const MOVE_TEXTS = {
 export const FINISH_TEXTS = {
   voto: {
     strong: 'Il voto è compiuto. Guadagna esperienza (Pericoloso 1, Formidabile 2, Leggendario 3).',
-    weak: "Il voto è compiuto, ma c'è dell'altro o la verità è diversa. Esperienza: 1 punto in meno.",
-    miss: 'Il voto va in pezzi per un imprevisto. Riprovare (tieni il primo orologio, alza il grado) o Rinunciare (Subire una perdita di Spirito).',
+    weak: "Il voto è compiuto, ma c'è dell'altro o la verità è diversa da come pensavi. Guadagna 1 punto di esperienza in meno. Puoi giurare un nuovo voto per sistemare le cose, con +1 a Giurare sul Ferro.",
+    miss: 'Il voto va in pezzi per un imprevisto. Scegli: Riprovare (tieni solo il primo orologio, cancella gli altri e alza il grado di uno, se non è già Leggendario) o Rinunciare (cancella il voto e devi Subire una perdita di Spirito).',
   },
   viaggio: {
-    strong: 'Arrivate e la situazione vi è favorevole. Scegli uno: subito un\'altra mossa con +1, +1 slancio, o un nuovo asset.',
-    weak: "Arrivate, ma c'è un problema imprevisto.",
-    miss: 'Vi siete persi, o la meta non è come pensavate. Riprovate o cambiate meta.',
+    strong: "Arrivate o trovate quello che cercate, e la situazione vi è favorevole. Scegli uno: fai subito un'altra mossa con +1, ottieni +1 slancio, oppure trovate qualcosa di prezioso: un personaggio ottiene un nuovo asset.",
+    weak: "Arrivate o trovate quello che cercate, ma c'è un problema imprevisto.",
+    miss: 'Vi siete persi, o la meta non è come pensavate. Riprovate (come per il voto) o cambiate meta.',
   },
   scontro: {
-    strong: "L'obiettivo è raggiunto. Decidete il destino dell'avversario.",
-    weak: "L'obiettivo è raggiunto, ma scegli uno: qualcosa che volevi proteggere è perduto; il nemico fugge e tornerà; Subire una perdita di Salute; perdi o rompi un asset.",
-    miss: 'Avete perso lo scontro. Pagare il prezzo con una conseguenza grave.',
+    strong: "L'obiettivo è raggiunto. Decidete il destino del vostro avversario (o avversari).",
+    weak: "L'obiettivo è raggiunto, ma scegli uno: qualcuno o qualcosa che volevi proteggere è perduto; il nemico fugge e tornerà; devi Subire una perdita di Salute; perdi o rompi un asset.",
+    miss: 'Hai perso lo scontro. Devi Pagare il prezzo con una conseguenza grave.',
   },
 };
 FINISH_TEXTS.luogo = FINISH_TEXTS.viaggio;
@@ -182,6 +190,8 @@ export const MOVE_TRIGGERS = {
   Combattere: { when: "Quando sei in vantaggio e attacchi un avversario corpo a corpo", text: 'Quando sei in vantaggio e attacchi un avversario corpo a corpo, tira +Fisico.', note: 'Quando pensi di avere il nemico in pugno, puoi Portare a termine.' },
   'Riposare (luogo selvaggio)': { when: "Quando vi fermate a riposare", text: 'Quando vi fermate a riposare, e siete in… …un luogo selvaggio. Un giocatore tira +Scorte.' },
   'Riposare (insediamento)': { when: "Quando vi fermate a riposare", text: 'Quando vi fermate a riposare, e siete in… …un insediamento. Un giocatore tira +Animo; se qualcuno ha un legame con quella comunità, tira lui e aggiunge +1.' },
+  'Pagare il prezzo': { when: 'Quando una mossa dice di pagare il prezzo', text: 'Quando una mossa dice di pagare il prezzo, scegli uno:', list: PRICE_CHOICES.map(([l]) => `${l}.`),
+    note: 'Quando il prezzo è Subire una perdita: 1 punto, oppure 2 se la situazione è grave o il nemico è Formidabile o Leggendario.' },
   'Compiere un rito': { when: "Quando cerchi di piegare il mondo con la magia", text: "Quando cerchi di piegare il mondo con la magia (leggere un presagio, parlare con un morto, sciogliere una maledizione minore, chiamare la nebbia), spiega cosa vuoi ottenere e cosa usi: un oggetto, delle parole, un'offerta, il tuo sangue. Tira +Animo.",
     note: "Grande magia. Se quello che vuoi è troppo grande per una scena (riportare in vita qualcuno, spezzare la maledizione di un villaggio, chiudere un passaggio tra i mondi), non si tira. Giuri sul Ferro un voto Formidabile o Leggendario. Poi scegliete insieme da 1 a 3 requisiti, oppure chiedete all'oracolo: un luogo dove compiere il rito, qualcosa da procurarsi, un prezzo da pagare. Non potete tentare Portare a termine finché tutti i requisiti non sono soddisfatti. Quando il rito riesce, la magia accade." },
 };

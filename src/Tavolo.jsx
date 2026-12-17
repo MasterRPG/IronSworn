@@ -3,8 +3,8 @@ import Lightbox from './Lightbox.jsx';
 import { Info } from './Layer.jsx';
 import { ACTION_MOVES, STATS } from './rules/moves.js';
 import { LIMITS, clamp, effectiveStats } from './rules/character.js';
-import { OUTCOMES, d } from './rules/dice.js';
-import { MOVE_TEXTS, MOVE_TRIGGERS, FINISH_TEXTS, TABLES, TABLE_INFO } from './rules/texts.js';
+import { OUTCOMES, d, oracle, rollDice } from './rules/dice.js';
+import { MOVE_TEXTS, MOVE_TRIGGERS, FINISH_TEXTS, TABLES, TABLE_INFO, PAY, PRICE_CHOICES } from './rules/texts.js';
 import { KINDS, RANK_STEP, THREAT_SIZE, clocksText, markProgress, retry, setThreat } from './rules/progress.js';
 import { trackText } from './rules/diario.js';
 
@@ -71,13 +71,15 @@ const pendingScore = (r) => Math.min(10, (r.momentum < 0 && r.d6 === -r.momentum
 
 export default function Tavolo({ chars, uid, me, scorte, scene, tracks, rolls, act }) {
   const sceneVow = tracks.find((t) => t.id === scene.scena_voto);
+  const current = rolls.find((r) => r.result.kind === 'action' || r.result.kind === 'progress');
+  const phase = usePhase(current);
   return (
     <div className="table-grid">
       <div className="party-col"><Party chars={chars} uid={uid} scorte={scorte} onScorte={(s) => act.saveParty({ scorte: clamp(s, LIMITS.scorte) })} /></div>
-      <div><RollPanel me={me} uid={uid} scorte={scorte} scene={scene} sceneVow={sceneVow} tracks={tracks} rolls={rolls} act={act} /></div>
+      <div><RollPanel me={me} uid={uid} scorte={scorte} scene={scene} sceneVow={sceneVow} tracks={tracks} rolls={rolls} act={act} current={current} phase={phase} /></div>
       <div>
         {sceneVow && <SceneVow t={sceneVow} />}
-        <Log rolls={rolls} uid={uid} me={me} act={act} />
+        <Log rolls={rolls} uid={uid} me={me} act={act} hide={phase ? current.id : null} />
       </div>
     </div>
   );
@@ -148,20 +150,21 @@ function SceneBar({ scene, sceneVow, tracks, onSave, onNew }) {
   );
 }
 
-function RollPanel({ me, uid, scorte, scene, sceneVow, tracks, rolls, act }) {
-  const [move, setMove] = useState(ACTION_MOVES[1].name);
-  const [statKey, setStatKey] = useState('fisico');
-  const [bonus, setBonus] = useState([]);
-  const allowed = ACTION_MOVES.find((m) => m.name === move).stats;
+const PRICE = 'Pagare il prezzo';
+
+function RollPanel({ me, uid, scorte, scene, sceneVow, tracks, rolls, act, current, phase }) {
+  // La scelta sta in App, così resta uguale cambiando scheda.
+  const { move, stat: statKey, bonus } = act.pick;
+  const setStatKey = (stat) => act.setPick({ ...act.pick, stat });
+  const setBonus = (b) => act.setPick({ ...act.pick, bonus: b });
+  const price = move === PRICE;
+  const allowed = price ? [] : ACTION_MOVES.find((m) => m.name === move).stats;
   const values = me ? { ...effectiveStats(me.data), scorte } : null;
   const momentum = me?.data.slancio ?? 2;
   const pickMove = (name) => {
-    setMove(name);
-    const ok = ACTION_MOVES.find((m) => m.name === name).stats;
-    if (!ok.includes(statKey)) setStatKey(ok[0]);
+    const ok = name === PRICE ? [statKey] : ACTION_MOVES.find((m) => m.name === name).stats;
+    act.setPick({ ...act.pick, move: name, stat: ok.includes(statKey) ? statKey : ok[0] });
   };
-  const current = rolls.find((r) => r.result.kind === 'action' || r.result.kind === 'progress');
-  const phase = usePhase(current);
   const roll = () => {
     act.save(move, { kind: 'action', pending: true, stat: values[statKey], adds: bonus.length, bonus, momentum, d6: d(6), statName: STATS[statKey] });
     setBonus([]);
@@ -178,7 +181,10 @@ function RollPanel({ me, uid, scorte, scene, sceneVow, tracks, rolls, act }) {
       <div className="chips">{ACTION_MOVES.map((m) => (
         <span key={m.name} className="with-info"><button className="chip" aria-pressed={m.name === move} onClick={() => pickMove(m.name)}>{m.name}</button>
           <Info title={m.name}><MoveInfo move={m} /></Info></span>
-      ))}</div>
+      ))}
+        <span className="with-info"><button className="chip" aria-pressed={price} onClick={() => pickMove(PRICE)}>{PRICE}</button>
+          <Info title={PRICE}><MoveInfo move={{ name: PRICE }} /></Info></span></div>
+      {price ? <PriceChoices me={me} act={act} /> : <>
       <div className="cols">
         <div>
           <p className="label">Statistica</p>
@@ -196,11 +202,11 @@ function RollPanel({ me, uid, scorte, scene, sceneVow, tracks, rolls, act }) {
       <div className="roll-actions">
         <button onClick={roll} disabled={!me || !!phase || current?.result.pending}>Tira il d6</button>
         <span className="preview">{preview}</span>
-      </div>
+      </div></>}
       {phase === 'd6' && <div className="rolling-box" aria-live="polite"><Die spin /><span>Il d6 rotola…</span></div>}
       {phase === 'sfida' && <div className="rolling-box" aria-live="polite"><Die sides={10} spin /><Die sides={10} spin /><span>{current.result.sfidante} tira la sfida…</span></div>}
       {!phase && current?.result.pending && <Pending row={current} mine={current.user_id === uid} onChallenge={() => act.challenge(current)} />}
-      {!phase && current && !current.result.pending && current.id !== act.closedRoll && <Result onClose={() => act.setClosedRoll(current.id)} row={current} mine={current.user_id === uid} me={me} sceneVow={sceneVow} tracks={tracks} rolls={rolls} act={act} />}
+      {!phase && current && !current.result.pending && current.id !== act.closedRoll && <Result key={current.id} onClose={() => act.setClosedRoll(current.id)} row={current} mine={current.user_id === uid} me={me} sceneVow={sceneVow} tracks={tracks} rolls={rolls} act={act} />}
     </section>
   );
 }
@@ -216,10 +222,10 @@ function MoveInfo({ move }) {
   return <>
     <p className="info-lead"><em className="trigger">{when.when}</em><Rich text={when.text.slice(when.when.length)} /></p>
     {when.list && <ul className="info-list">{when.list.map((l) => <li key={l}><Rich text={l} /></li>)}</ul>}
-    {['strong', 'weak', 'miss'].map((o) => (
+    {texts && ['strong', 'weak', 'miss'].map((o) => (
       <div key={o} className="info-outcome">
         <p className={`info-outcome-title ${o}`}>{OUTCOMES[o]}</p>
-        <p><Rich text={texts[o].text} /></p>
+        {texts[o].text && <p><Rich text={texts[o].text} /></p>}
         {texts[o].options && <><p className="label">{texts[o].pick === 'tutte' ? 'Ottieni' : texts[o].pick}</p>
           <ul className="info-list">{texts[o].options.map(([label]) => <li key={label}><Rich text={label} /></li>)}</ul></>}
       </div>
@@ -236,6 +242,30 @@ function RefTable({ cols, rows }) {
       <tbody>{rows.map(([n, ...cells]) => <tr key={n}><td className="n">{n}</td>{cells.map((c, i) => <td key={i}><Rich text={c} /></td>)}</tr>)}</tbody>
     </table>
   );
+}
+
+// Pagare il prezzo: le quattro scelte del Google Doc; oracolo e tabella si tirano da qui e finiscono nel registro.
+function PriceChoices({ me, act }) {
+  const [last, setLast] = useState(null);
+  const run = (fx) => {
+    if (fx === 'prezzo') {
+      const t = TABLES[PRICE](d);
+      act.save(PRICE, { kind: 'table', name: PRICE, ...t });
+      setLast(`${t.dice}: ${t.text}`);
+    } else {
+      const o = oracle({ odds: 'probabile', question: PRICE }, rollDice.oracle());
+      act.save("Chiedere all'oracolo", o);
+      setLast(`Oracolo (Probabile) ${o.value}: ${o.yes ? 'sì, succede la conseguenza probabile' : "no, succede l'altra"}${o.match ? ' · doppio' : ''}`);
+    }
+  };
+  return <>
+    <p className="label">{PAY.pick}</p>
+    <ul className="choices">{PRICE_CHOICES.map(([label, fx]) => (
+      <li key={label}><span className="grow"><Rich text={label} /></span>
+        {fx && <button className="ghost small" disabled={!me} onClick={() => run(fx)}>{fx === 'prezzo' ? 'Tira' : 'Chiedi'}</button>}</li>
+    ))}</ul>
+    {last && <p className="price-result">{last}</p>}
+  </>;
 }
 
 function Pending({ row, mine, onChallenge }) {
@@ -257,7 +287,8 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
   const burnRow = rolls.find((x) => x.result.kind === 'burn' && x.result.of === row.id);
   const outcome = burnRow ? burnRow.result.outcome : r.outcome;
   const track = r.kind === 'progress' ? tracks.find((t) => t.id === r.trackId) : null;
-  const entry = r.kind === 'action' ? MOVE_TEXTS[row.move]?.[outcome] : { text: FINISH_TEXTS[track?.tipo ?? 'voto'][outcome] };
+  const entry = r.kind === 'action' ? MOVE_TEXTS[row.move]?.[outcome]
+    : { text: FINISH_TEXTS[track?.tipo ?? 'voto'][outcome], ...(track?.tipo === 'scontro' && outcome === 'miss' ? PAY : {}) };
   const [done, setDone] = useState([]);
   const c = me?.data;
   const noGain = c && (c.salute >= 4 || c.spirito >= 4);
@@ -269,14 +300,11 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
   const hasLoss = entry?.options?.some(([, fx]) => fx && Object.values(fx).includes('perdita'));
   const amount = (k, v) => (v === 'perdita' ? (k === 'scorte' ? -loss : loss) : v);
   const apply = (label, fx) => {
-    let extra = '';
-    if (fx === 'prezzo') { const t = TABLES['Pagare il prezzo'](d); extra = `, ${t.dice}: ${t.text}`; } else {
-      const patch = {};
-      for (const [k, v] of Object.entries(fx)) if (k !== 'scorte') patch[k] = clamp(c[k] + amount(k, v), k === 'slancio' ? LIMITS.slancio : LIMITS.clock);
-      if (Object.keys(patch).length) act.saveChar(me.id, { ...c, ...patch }, true);
-      if (fx.scorte) act.saveParty({ scorte: clamp(act.scorte + amount('scorte', fx.scorte), LIMITS.scorte) }, true);
-    }
-    act.note(`${me.data.nome}: ${label}${fx !== 'prezzo' && Object.values(fx).includes('perdita') ? ` (${loss})` : ''}${extra}`); setDone([...done, label]);
+    const patch = {};
+    for (const [k, v] of Object.entries(fx)) if (k !== 'scorte') patch[k] = clamp(c[k] + amount(k, v), k === 'slancio' ? LIMITS.slancio : LIMITS.clock);
+    if (Object.keys(patch).length) act.saveChar(me.id, { ...c, ...patch }, true);
+    if (fx.scorte) act.saveParty({ scorte: clamp(act.scorte + amount('scorte', fx.scorte), LIMITS.scorte) }, true);
+    act.note(`${me.data.nome}: ${label}${Object.values(fx).includes('perdita') ? ` (${loss})` : ''}`); setDone([...done, label]);
   };
   // Nella scena di un voto: fallimento → avanza la minaccia, successo pieno → tappa. Sempre su conferma.
   const [asked, setAsked] = useState(false);
@@ -313,14 +341,15 @@ function Result({ row, mine, me, sceneVow, tracks, rolls, act, onClose }) {
         </div>
       )}
       {burnRow && <p className="small-text">Slancio {signed(r.momentum)} contro i dadi sfida: {burnRow.result.outcome === r.outcome ? `il risultato resta ${OUTCOMES[r.outcome]}` : `da ${OUTCOMES[r.outcome]} diventa ${OUTCOMES[burnRow.result.outcome]}`}. Slancio tornato a +2.</p>}
-      {entry?.options && <>
+      {entry?.options === PRICE_CHOICES && <PriceChoices me={me} act={act} />}
+      {entry?.options && entry.options !== PRICE_CHOICES && <>
         <p className="label">{entry.pick === 'tutte' ? 'Ottieni' : entry.pick}</p>
         {hasLoss && <div className="row small-text"><span className="muted">Una perdita vale</span>
           {[1, 2].map((n) => <button key={n} className="chip" aria-pressed={loss === n} onClick={() => setLoss(n)}>{n}</button>)}
           <span className="muted">1 se il pericolo è Pericoloso, 2 se è Formidabile o Leggendario{danger ? ` · aperto: ${danger.nome} (${danger.grado})` : ''}</span></div>}
         <ul className="choices">{entry.options.map(([label, fx]) => (
           <li key={label}><span className="grow">{label}</span>
-            {canApply && fx && <button className="ghost small" disabled={done.includes(label) || (noGain && fx.slancio > 0)} onClick={() => apply(label, fx)}>{done.includes(label) ? 'Segnato ✓' : fx === 'prezzo' ? 'Tira' : 'Segna sulla scheda'}</button>}</li>
+            {canApply && fx && <button className="ghost small" disabled={done.includes(label) || (noGain && fx.slancio > 0)} onClick={() => apply(label, fx)}>{done.includes(label) ? 'Segnato ✓' : 'Segna sulla scheda'}</button>}</li>
         ))}</ul>
         {canApply && noGain && entry.options.some(([, fx]) => fx?.slancio > 0) && <p className="warn">Salute o Spirito a 4 o più: non puoi guadagnare slancio.</p>}
       </>}
@@ -366,11 +395,13 @@ function SceneVow({ t }) {
   );
 }
 
-function Log({ rolls, uid, me, act }) {
+function Log({ rolls, uid, me, act, hide }) {
+  const [del, setDel] = useState(null); // voce da eliminare
   const [story, setStory] = useState('');
   const [ask, setAsk] = useState(false);
   const [closing, setClosing] = useState(null); // titolo della sessione da chiudere
-  const current = rolls.filter((r) => r.id > act.since);
+  // Il tiro che sta ancora rotolando non compare: il registro non anticipa il risultato.
+  const current = rolls.filter((r) => r.id > act.since && r.id !== hide);
   const tell = (e) => {
     e.preventDefault();
     if (!story.trim()) return;
@@ -395,7 +426,8 @@ function Log({ rolls, uid, me, act }) {
         <button className="ghost" disabled={!me}>Aggiungi</button>
       </form>
       {current.length === 0 && <p className="muted">Ancora nessuna riga.</p>}
-      <ol className="log">{current.slice(0, 40).map((r) => <LogEntry key={r.id} row={r} mine={r.user_id === uid} onChallenge={() => act.challenge(r)} />)}</ol>
+      <ol className="log">{current.slice(0, 40).map((r) => <LogEntry key={r.id} row={r} mine={r.user_id === uid} onChallenge={() => act.challenge(r)}
+        del={(act.admin || r.user_id === uid) && { asking: del === r.id, ask: () => setDel(r.id), cancel: () => setDel(null), confirm: () => { act.deleteRoll(r.id); setDel(null); } }} />)}</ol>
     </section>
   );
 }
@@ -403,13 +435,16 @@ function Log({ rolls, uid, me, act }) {
 // Ogni tipo di riga ha la sua etichetta e il suo colore a sinistra, per leggere il registro a colpo d'occhio.
 const KIND = { scene: ['Scena', 'k-scene'], track: ['Avanzamento', 'k-track'], char: ['Scheda', 'k-char'], image: ['Immagine', 'k-image'],
   note: ['Racconto', 'k-note'], burn: ['Slancio', 'k-move'], table: ['Tabella', 'k-oracle'], oracle: ['Oracolo', 'k-oracle'] };
-export function LogEntry({ row, mine, onChallenge }) {
+export function LogEntry({ row, mine, onChallenge, del }) {
   const r = row.result;
   const time = new Date(row.created_at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   const threat = r.kind === 'track' && r.cosa.includes('minaccia');
   const [label, cls] = threat ? ['Minaccia', 'k-threat'] : KIND[r.kind] ?? ['Mossa', 'k-move'];
-  const meta = <span className="meta">{time} · {row.player_name} <span className="tag">{label}</span></span>;
-  const li = (body, extra = '') => <li className={`${cls} ${extra}`}>{meta}{body}</li>;
+  const meta = <span className="meta"><span>{time} · {row.player_name} <span className="tag">{label}</span></span>
+    {del && !del.asking && <span className="log-del"><button className="link danger" onClick={del.ask} aria-label={`Elimina la voce delle ${time}`}>Elimina</button></span>}</span>;
+  const confirm = del?.asking && <div className="offer"><span>Eliminare la voce?</span>
+    <button className="ghost small" onClick={del.cancel}>No</button><button className="small" onClick={del.confirm}>Elimina</button></div>;
+  const li = (body, extra = '') => <li className={`${cls} ${extra}`}>{meta}{body}{confirm}</li>;
   const match = r.match && <em> Doppio!</em>;
   if (r.kind === 'scene') return li(<>{r.continua ? 'Si riprende la scena' : 'Nuova scena'}: <b>{r.scena}</b>{r.voto && <span className="muted"> · voto {r.voto}</span>}</>);
   if (r.kind === 'track') return li(trackText(r));
