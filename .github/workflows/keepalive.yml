@@ -1,15 +1,22 @@
 name: Tieni attivo Supabase
 
-# Il piano gratuito mette in pausa il progetto dopo 7 giorni senza attività: una query ogni 3 giorni lo evita.
+# Il piano gratuito mette in pausa il progetto se nella settimana vede poca attività "da utente".
+# Un solo select 1 ogni 3 giorni non bastava (avviso del 24/12): ora 4 volte al giorno, dall'API e dal database, su tabelle vere.
 on:
   schedule:
-    - cron: '0 6 */3 * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - env:
+      - name: Richiesta all'API REST
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: curl -sSf -o /dev/null -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$URL/rest/v1/"
+      - name: Lettura delle tabelle
+        env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
-        run: psql "$DB" -v ON_ERROR_STOP=1 -qtA -c "select 1"
+        run: psql "$DB" -v ON_ERROR_STOP=1 -qtA -c "select (select count(*) from public.rolls), (select count(*) from public.characters), (select count(*) from public.tracks)"
