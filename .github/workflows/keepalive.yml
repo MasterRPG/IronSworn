@@ -16,7 +16,9 @@ jobs:
           URL: ${{ vars.VITE_SUPABASE_URL }}
           KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
-          curl -sSf -o /dev/null -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$URL/rest/v1/"
+          # anon non ha permessi sulle tabelle (risponde 401), ma la richiesta passa comunque da API e database.
+          c=$(curl -sS -o /dev/null -w '%{http_code}' -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$URL/rest/v1/rolls?select=id&limit=1")
+          echo "HTTP $c"; [ "$c" -ge 200 ] && [ "$c" -lt 500 ]
       - name: Lettura delle tabelle
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
