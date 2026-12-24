@@ -15,8 +15,10 @@ jobs:
         env:
           URL: ${{ vars.VITE_SUPABASE_URL }}
           KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-        run: curl -sSf -o /dev/null -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$URL/rest/v1/"
+        run: |
+          curl -sSf -o /dev/null -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$URL/rest/v1/"
       - name: Lettura delle tabelle
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
-        run: psql "$DB" -v ON_ERROR_STOP=1 -qtA -c "select (select count(*) from public.rolls), (select count(*) from public.characters), (select count(*) from public.tracks)"
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 -qtA -c "select (select count(*) from public.rolls), (select count(*) from public.characters), (select count(*) from public.tracks)"
